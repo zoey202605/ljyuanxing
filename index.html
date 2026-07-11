@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>丽江古城可视化应用系统 - 景区管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+        /* 顶部导航 复用原有系统样式 */
+        .header-nav {
+            display: flex;
+            align-items: center;
+            background-color: #ffffff;
+            border-bottom: 1px solid #dde0e8;
+            padding: 0 20px;
+            height: 60px;
+        }
+        .system-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #223b70;
+            width: 280px;
+        }
+        .top-menu {
+            display: flex;
+            gap: 40px;
+        }
+        .top-menu div {
+            font-size: 17px;
+            color: #555;
+            height: 60px;
+            line-height: 60px;
+            cursor: pointer;
+            padding: 0 4px;
+        }
+        .top-menu div.active {
+            color: #25479e;
+            border-bottom: 3px solid #25479e;
+            font-weight: 500;
+        }
+        .content-wrap {
+            display: flex;
+            flex: 1;
+        }
+        /* 左侧菜单栏 完全复用 */
+        .left-sidebar {
+            width: 220px;
+            background-color: #193E8E;
+            color: #fff;
+            padding-top: 20px;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 80 Q 50 90 100 80 T 200 80' stroke='rgba(255,255,255,0.1)' fill='none'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: bottom;
+        }
+        .sidebar-title {
+            font-size: 18px;
+            padding: 0 16px 16px;
+            font-weight: 500;
+        }
+        .edu-basic-info {
+            padding: 12px 20px 4px;
+        }
+        .sidebar-btn-top {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #fff;
+            height: 36px;
+            line-height: 36px;
+            text-align: left;
+            padding-left: 12px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .sidebar-btn-top:hover, .sidebar-btn-top.active {
+            background-color: #2A53B3;
+        }
+        .sidebar-menu-list {
+            font-size: 14px;
+        }
+        .menu-item {
+            height: 36px;
+            line-height: 36px;
+            padding-left: 24px;
+            cursor: pointer;
+        }
+        .menu-item.level1 {
+            padding-left: 12px;
+        }
+        .menu-item.level2 {
+            padding-left: 36px;
+            opacity: 0.9;
+        }
+        .menu-item.level3 {
+            padding-left: 52px;
+            opacity: 0.8;
+        }
+        .menu-item:hover {
+            background-color: #2A53B3;
+        }
+        .menu-item.active {
+            background-color: #2A53B3;
+        }
+        /* GIS地图区域 */
+        .map-container {
+            flex: 1;
+            position: relative;
+            background: url("https://p.qqan.com/up/2021-1/16104169738734997.jpg") center/cover no-repeat;
+        }
+        .search-input {
+            position: absolute;
+            top:15px;
+            right:20px;
+        }
+        .search-input input{
+            width:140px;
+            height:32px;
+            border:1px solid #ccc;
+            border-radius:4px;
+            padding:0 8px;
+        }
+        .map-marker-tip {
+            position: absolute;
+            top: 62%;
+            left: 34%;
+            background: #fff;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            box-shadow: 0 1px 4px #0003;
+            pointer-events: none;
+        }
+        .map-marker {
+            position: absolute;
+            top: 66%;
+            left: 35%;
+            width: 36px;
+            height: 44px;
+            background: #4285f4;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            cursor: pointer;
+            z-index: 5;
+        }
+        /* 原有监控设备弹窗 */
+        .device-popup {
+            position: absolute;
+            top: 25%;
+            right: 30px;
+            width: 620px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+            overflow: hidden;
+            z-index:10;
+            display:none;
+        }
+        /* 宣教弹窗 宽760px / 高580px */
+        .edu-popup {
+            position: absolute;
+            top: 20%;
+            right: 20px;
+            width: 760px;
+            height: 580px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+            overflow: hidden;
+            z-index:10;
+            display:block;
+        }
+        .popup-header {
+            background: #eef2fb;
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .popup-header h3 {
+            color: #25479e;
+            font-size: 17px;
+        }
+        .close-btn {
+            width:24px;
+            height:24px;
+            border-radius:50%;
+            border: 1px solid #99a8d8;
+            color:#2c4b99;
+            text-align:center;
+            line-height:22px;
+            cursor: pointer;
+        }
+        /* Tab切换 */
+        .tab-wrap {
+            display: flex;
+            border-bottom: 1px solid #dde0e8;
+        }
+        .tab-item {
+            padding:10px 22px;
+            font-size:14px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            color:#555;
+        }
+        .tab-item.active {
+            border-bottom:3px solid #25479e;
+            color:#25479e;
+            font-weight:500;
+        }
+        /* 内部滚动容器同步适配高度 */
+        .tab-content-wrap {
+            padding:16px 20px;
+            height: 380px;
+            overflow-y: auto;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.show {
+            display:block;
+        }
+        /* 一行两列字段布局 */
+        .field-row-wrap {
+            display: flex;
+            gap: 24px;
+            margin:8px 0;
+        }
+        .field-item {
+            flex: 1;
+            display: flex;
+            font-size:14px;
+        }
+        .field-label {
+            width:110px;
+            color:#607090;
+            font-weight:500;
+            flex-shrink:0;
+        }
+        .field-value {
+            flex:1;
+            color:#333;
+            word-break: break-all;
+        }
+        /* 列表表格样式复用巡检表格 */
+        .data-table {
+            width:100%;
+            border-collapse: collapse;
+            font-size:12px;
+            margin-top:8px;
+        }
+        .data-table th,.data-table td {
+            border:1px solid #e2e2e2;
+            padding:6px 4px;
+            text-align:center;
+        }
+        .data-table th {
+            background:#f4f7ff;
+        }
+        /* 查看按钮样式 */
+        .btn-view {
+            padding:2px 8px;
+            border:1px solid #25479e;
+            color:#25479e;
+            background:#fff;
+            border-radius:3px;
+            cursor:pointer;
+        }
+        /* 筛选栏样式 */
+        .filter-bar{
+            display:flex;
+            gap:12px;
+            align-items:center;
+            margin-bottom:10px;
+            flex-wrap:wrap;
+        }
+        .filter-bar input,.filter-bar select{
+            height:30px;
+            padding:0 6px;
+            border:1px solid #ccc;
+            border-radius:3px;
+        }
+        .filter-bar button{
+            padding:4px 12px;
+            border:1px solid #4068d0;
+            background:#fff;
+            color:#4068d0;
+            border-radius:3px;
+            cursor:pointer;
+        }
+        /* 分页组件 */
+        .page-box {
+            margin-top:10px;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            gap:8px;
+            font-size:12;
+        }
+        .page-btn {
+            padding:2px 8px;
+            border:1px solid #ccc;
+            border-radius:3px;
+            cursor:pointer;
+        }
+        .page-btn.disable {
+            color:#ccc;
+            cursor:not-allowed;
+            border-color:#eee;
+        }
+        .page-info {
+            color:#666;
+        }
+        /* 二级详情弹窗遮罩 */
+        .modal-mask{
+            position: absolute;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background: rgba(0,0,0,0.55);
+            z-index:20;
+            display:none;
+        }
+        .detail-modal{
+            position: absolute;
+            top:50%;
+            left:50%;
+            transform: translate(-50%,-50%);
+            width:680px;
+            background:#fff;
+            border-radius:8px;
+            overflow:hidden;
+        }
+        .detail-content{
+            padding:20px;
+            max-height:70vh;
+            overflow-y:auto;
+        }
+        .detail-header{
+            background:#eef2fb;
+            padding:12px 18px;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+        }
+        .file-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 4px;
+        }
+        /* ---- 图片/视频卡片 ---- */
+        .attach-card {
+            position: relative;
+            width: 96px;
+            height: 96px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #e5e7eb;
+            background: #fff;
+            cursor: pointer;
+        }
+        .attach-card .card-thumb {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .attach-card .card-icon {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            background: #f8f9fc;
+            color: #999;
+        }
+        /* 视频播放角标 */
+        .attach-card .play-badge {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.55);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .attach-card .play-badge svg {
+            color: #fff;
+            width: 18px; height: 18px;
+        }
+        /* hover 遮罩 + 操作按钮 */
+        .attach-card .card-actions {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            z-index: 3;
+        }
+        .attach-card:hover .card-actions { opacity: 1; }
+        .attach-card:hover .play-badge { opacity: 0; }
+        .attach-card .act-btn {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.92);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #555;
+        }
+        .attach-card .act-btn:hover {
+            background: #fff;
+            color: #2563eb;
+            transform: scale(1.08);
+        }
+        .attach-card .act-btn svg {
+            width: 16px; height: 16px;
+        }
+        /* ---- 文件列表 ---- */
+        .attach-file-list {
+            margin: 0; padding: 0; list-style: none;
+        }
+        .attach-file-list .file-row {
+            display: flex;
+            align-items: center;
+            padding: 6px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .attach-file-list .file-row:hover {
+            background: #f5f7fa;
+        }
+        .attach-file-list .file-row svg {
+            width: 16px; height: 16px;
+            margin-right: 8px;
+            flex-shrink: 0;
+            color: #606266;
+        }
+        .attach-file-list .file-row .file-row-name {
+            font-size: 14px;
+            color: #606266;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            transition: color 0.3s;
+        }
+        .attach-file-list .file-row:hover .file-row-name {
+            color: #2563eb;
+        }
+        .attach-file-list .file-row .dl-icon {
+            display: none;
+            color: #606266;
+            margin-left: 8px;
+            cursor: pointer;
+        }
+        .attach-file-list .file-row:hover .dl-icon {
+            display: inline-flex;
+        }
+        .attach-file-list .file-row .dl-icon:hover {
+            color: #2563eb;
+        }
+        /* 附件分类标题 */
+        .attach-section-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+            margin: 12px 0 4px;
+            padding-left: 6px;
+            border-left: 3px solid #25479e;
+            line-height: 18px;
+        }
+        .attach-section-title:first-child {
+            margin-top: 0;
+        }
+        /* 图片/视频预览遮罩 */
+        .media-preview-mask {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.85);
+            z-index: 999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .media-preview-mask video {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 4px;
+        }
+        .media-preview-mask img {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 4px;
+        }
+        .media-preview-close {
+            position: absolute;
+            top: 30px;
+            right: 40px;
+            color: #fff;
+            font-size: 36px;
+            cursor: pointer;
+        }
+        /* 多选下拉自定义 */
+        .multi-select {
+            position: relative;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .multi-select-trigger {
+            height: 30px;
+            padding: 0 24px 0 8px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            min-width: 110px;
+            justify-content: space-between;
+            background: #fff;
+            font-size: 13px;
+            color: #555;
+            gap: 4px;
+        }
+        .multi-select-trigger .ms-placeholder {
+            color: #aaa;
+        }
+        .multi-select-trigger .ms-selected {
+            color: #333;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+        }
+        .multi-select-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 0 0 3px 3px;
+            z-index: 20;
+            display: none;
+            min-width: 160px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            padding: 2px 0;
+        }
+        .multi-select.open .multi-select-dropdown {
+            display: block;
+        }
+        .multi-select-dropdown label {
+            display: flex;
+            align-items: center;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #333;
+            gap: 4px;
+        }
+        .multi-select-dropdown label:hover {
+            background: #f0f4ff;
+        }
+        .multi-select-dropdown input[type="checkbox"] {
+            margin: 0;
+        }
+        .filter-bar .date-sep {
+            color: #999;
+            font-size: 13px;
+        }
+        .filter-bar input[type="date"] {
+            width: 120px;
+        }
+        .filter-bar input[type="text"] {
+            width: 160px;
+        }
+        .filter-bar .btn-query {
+            background: #25479e;
+            color: #fff;
+            border: 1px solid #25479e;
+        }
+        .filter-bar .btn-reset {
+            background: #fff;
+            color: #25479e;
+            border: 1px solid #25479e;
+        }
+        /* 事件详情模块分割 */
+        .detail-module-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #25479e;
+            padding-bottom: 6px;
+            margin: 16px 0 8px;
+        }
+        .detail-module-title:first-of-type {
+            margin-top: 0;
+        }
+        .empty-tip {
+            color: #bbb;
+            font-size: 13px;
+            padding: 16px 0;
+            text-align: center;
+        }
+        .detail-footer {
+            padding: 12px 20px;
+            text-align: center;
+            border-top: 1px solid #e2e2e2;
+        }
+        /* 人口上报筛选栏 */
+        .pop-filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+            margin-bottom: 14px;
+        }
+        .pop-filter-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+        }
+        .pop-filter-item label {
+            color: #606266;
+            white-space: nowrap;
+        }
+        .pop-filter-item input[type="date"],
+        .pop-filter-item select,
+        .pop-filter-item input[type="text"] {
+            height: 30px;
+            padding: 0 6px;
+            border: 1px solid #d0d5dd;
+            border-radius: 3px;
+            font-size: 13px;
+            background: #fff;
+        }
+        .pop-filter-item input[type="date"]:hover,
+        .pop-filter-item select:hover,
+        .pop-filter-item input[type="text"]:hover {
+            border-color: #25479e;
+        }
+        .pop-filter-item input[type="date"]:focus,
+        .pop-filter-item select:focus,
+        .pop-filter-item input[type="text"]:focus {
+            border-color: #25479e;
+            outline: none;
+        }
+        .pop-filter-item .date-sep {
+            color: #999;
+            font-size: 13px;
+        }
+        .pop-date-range .date-range-wrap {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .pop-date-range .date-range-wrap input[type="date"] {
+            width: 120px;
+        }
+        .monthly-check-label {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            color: #606266;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        .monthly-check-label input[type="checkbox"] {
+            margin: 0;
+        }
+        .pop-filter-actions {
+            display: flex;
+            gap: 8px;
+            margin-left: auto;
+        }
+        .pop-filter-actions .btn-query {
+            height: 30px;
+            padding: 0 16px;
+            background: #25479e;
+            color: #fff;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .pop-filter-actions .btn-reset {
+            height: 30px;
+            padding: 0 16px;
+            background: #fff;
+            color: #25479e;
+            border: 1px solid #25479e;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        /* 数字列右对齐 */
+        .col-num {
+            text-align: right;
+        }
+        .data-table th.col-num {
+            text-align: right;
+        }
+        .data-table td.col-num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+        .data-table th {
+            background: #eef2fb;
+        }
+        .data-table-equal {
+            table-layout: fixed;
+        }
+        .data-table-equal th,
+        .data-table-equal td {
+            width: 50%;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <div class="header-nav">
+        <div class="system-title">丽江古城可视化应用系统</div>
+        <div class="top-menu">
+            <div>首页</div>
+            <div>遗产保护</div>
+            <div class="active">景区管理</div>
+            <div>旅游服务</div>
+            <div>社区管理</div>
+            <div>景区运营</div>
+        </div>
+    </div>
+    <div class="content-wrap">
+        <!-- 左侧菜单 -->
+        <div class="left-sidebar">
+            <div class="sidebar-title">社区管理</div>
+            <button class="sidebar-btn-top active" data-type="edu">街道办事处</button>
+            <div class="sidebar-menu-list">
+                <div class="menu-item">社区办事处</div>
+                <div class="menu-item level1">▾ 综治中心</div>
+                <div class="menu-item level1">▾ 大研古城综治中心</div>
+                <div class="menu-item level2">▾ 北门社区</div>
+                <div class="menu-item level2 level3">金文玄片区</div>
+                <div class="menu-item level2 level3">玉子水片区</div>
+                <div class="menu-item level2">▾ 光义社区</div>
+                <div class="menu-item level2 level3">光碧片区</div>
+                <div class="menu-item level2 level3">金现片区</div>
+                <div class="menu-item level2 level3">新官片区</div>
+                <div class="menu-item level2 level3">忠义片区</div>
+                <div class="menu-item level2">▾ 七一社区</div>
+                <div class="menu-item level2">▾ 文智社区</div>
+                <div class="menu-item level2">▾ 五一社区</div>
+                <div class="menu-item level2">▾ 新华社区</div>
+                <div class="menu-item level2">▾ 新义社区</div>
+                <div class="menu-item level2">▾ 义尚社区</div>
+                <div class="menu-item level1">▾ 束河中心</div>
+                <div class="menu-item">宣教中心</div>
+            </div>
+        </div>
+        <!-- GIS地图区域 -->
+        <div class="map-container">
+            <div class="search-input">
+                <input placeholder="请输入">
+            </div>
+            <div class="map-marker-tip">大研街道办事处</div>
+            <div class="map-marker" id="mapMarker"></div>
+            <!-- 原有监控弹窗 -->
+            <div class="device-popup" id="devicePopup">
+                <div class="popup-header">
+                    <h3>北门卡口‑抓拍‑04</h3>
+                    <div class="close-btn" id="popupClose">×</div>
+                </div>
+                <div class="tab-wrap">
+                    <div class="tab-item active" data-tab="tabBase">基础信息</div>
+                    <div class="tab-item" data-tab="tabInspect">巡检记录</div>
+                </div>
+                <div class="tab-content-wrap">
+                    <div class="tab-content show" id="tabBase">
+                        <div class="field-row-wrap">
+                            <div class="field-item">
+                                <div class="field-label">设备名称</div>
+                                <div class="field-value">北门卡口‑抓拍‑04</div>
+                            </div>
+                            <div class="field-item">
+                                <div class="field-label">位置</div>
+                                <div class="field-value">古城北门车辆出入口</div>
+                            </div>
+                        </div>
+                        <div class="field-row-wrap">
+                            <div class="field-item">
+                                <div class="field-label">经纬度</div>
+                                <div class="field-value">经度：100.215689°E 纬度：26.916741°N</div>
+                            </div>
+                            <div class="field-item">
+                                <div class="field-label">启用状态</div>
+                                <div class="field-value">启用</div>
+                            </div>
+                        </div>
+                        <div class="field-row-wrap">
+                            <div class="field-item">
+                                <div class="field-label">备注</div>
+                                <div class="field-value">抓拍进出车辆、人脸数据，联动出入口管控</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-content" id="tabInspect">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>巡检日期</th>
+                                    <th>巡检人</th>
+                                    <th>巡检结果</th>
+                                    <th>异常情况</th>
+                                    <th>整改状态</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                        <div class="page-box">
+                            <span class="page-btn" id="prevBtn">上一页</span>
+                            <span class="page-info">第 <span id="currentPage">1</span> 页 / 共 <span id="totalPage">2</span> 页</span>
+                            <span class="page-btn" id="nextBtn">下一页</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- 宣教中心弹窗 -->
+            <div class="edu-popup" id="eduPopup">
+                <div class="popup-header">
+                    <h3 id="eduPopupTitle">庆云社区办事处</h3>
+                    <div class="close-btn" id="eduPopupClose">×</div>
+                </div>
+                <div class="edu-basic-info">
+
+                    <div class="field-row-wrap">
+                        <div class="field-item">
+                            <div class="field-label">组织架构</div>
+                            <div class="field-value">这是组织架构</div>
+                        </div>
+                        <div class="field-item">
+                            <div class="field-label">班子成员</div>
+                            <div class="field-value">这是成员班子</div>
+                        </div>
+                    </div>
+                    <div class="field-row-wrap">
+                        <div class="field-item">
+                            <div class="field-label">工作人员</div>
+                            <div class="field-value">所有人员</div>
+                        </div>
+                        <div class="field-item">
+                            <div class="field-label">管理单位</div>
+                            <div class="field-value">这是管理单位</div>
+                        </div>
+                    </div>
+                    <div class="field-row-wrap">
+                        <div class="field-item">
+                            <div class="field-label">联系电话</div>
+                            <div class="field-value">18456718711</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-wrap">
+                    <div class="tab-item" data-tab="eventTab">事件上报</div>
+                    <div class="tab-item active" data-tab="popTab">人口上报</div>
+                </div>
+                <div class="tab-content-wrap">
+                    <div class="tab-content" id="eventTab">
+                        <div class="pop-filter-bar">
+                            <div class="pop-filter-item pop-date-range">
+                                <label>上报时间</label>
+                                <div class="date-range-wrap">
+                                    <input type="date" id="eventStartDate">
+                                    <span class="date-sep">至</span>
+                                    <input type="date" id="eventEndDate">
+                                </div>
+                            </div>
+                            <div class="pop-filter-item">
+                                <label>上报人员类型</label>
+                                <select id="eventPersonType">
+                                    <option value="">全部</option>
+                                    <option value="街道办人员">街道办人员</option>
+                                    <option value="综合行政执法人员">综合行政执法人员</option>
+                                </select>
+                            </div>
+                            <div class="pop-filter-item">
+                                <label>事件分类</label>
+                                <select id="eventCategory">
+                                    <option value="">全部</option>
+                                    <option value="合同纠纷">合同纠纷</option>
+                                    <option value="租赁纠纷">租赁纠纷</option>
+                                    <option value="消费纠纷">消费纠纷</option>
+                                </select>
+                            </div>
+                            <div class="pop-filter-item">
+                                <label>事件类别</label>
+                                <select id="eventType">
+                                    <option value="">全部</option>
+                                    <option value="普通事件">普通事件</option>
+                                    <option value="报警事件">报警事件</option>
+                                    <option value="诉讼事件">诉讼事件</option>
+                                </select>
+                            </div>
+                            <div class="pop-filter-actions">
+                                <button class="btn-query" id="eventQueryBtn">查询</button>
+                                <button class="btn-reset" id="eventResetBtn">重置</button>
+                            </div>
+                        </div>
+                        <table class="data-table" id="eventTable">
+                            <thead>
+                                <tr>
+                                    <th>上报时间</th>
+                                    <th>上报人员</th>
+                                    <th>上报人员类型</th>
+                                    <th>事件名称</th>
+                                    <th>事件分类</th>
+                                    <th>事件类别</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="eventTbody"></tbody>
+                        </table>
+                        <div class="page-box" id="eventPageBox">
+                            <span class="page-btn eventPrev">上一页</span>
+                            <span class="page-info">第 <span class="eventCurr">1</span> 页 / 共 <span class="eventTotal">1</span> 页</span>
+                            <span class="page-btn eventNext">下一页</span>
+                        </div>
+                    </div>
+                    <div class="tab-content show" id="popTab">
+                        <div class="pop-filter-bar">
+                            <div class="pop-filter-item pop-date-range">
+                                <label>上报时间</label>
+                                <div class="date-range-wrap">
+                                    <input type="date" id="popStartDate">
+                                    <span class="date-sep">至</span>
+                                    <input type="date" id="popEndDate">
+                                </div>
+                            </div>
+                            <div class="pop-filter-item">
+                                <label>片区名称</label>
+                                <select id="popArea">
+                                    <option value="">全部片区</option>
+                                    <option value="北门社区">北门社区</option>
+                                    <option value="光义社区">光义社区</option>
+                                    <option value="五一社区">五一社区</option>
+                                    <option value="七一社区">七一社区</option>
+                                    <option value="新华社区">新华社区</option>
+                                </select>
+                            </div>
+                            <div class="pop-filter-item">
+                                <label>人口类型</label>
+                                <select id="popType">
+                                    <option value="">全部</option>
+                                    <option value="permanent">常住人口</option>
+                                    <option value="floating">流动人口</option>
+                                    <option value="localRegistered">本地户籍</option>
+                                    <option value="nonLocalRegistered">非本地户籍</option>
+                                </select>
+                            </div>
+                            <div class="pop-filter-item">
+                                <label class="monthly-check-label">
+                                    <input type="checkbox" id="popMonthlyToggle">
+                                    仅展示月度汇总
+                                </label>
+                            </div>
+                            <div class="pop-filter-actions">
+                                <button class="btn-query" id="popQueryBtn">查询</button>
+                                <button class="btn-reset" id="popResetBtn">重置</button>
+                            </div>
+                        </div>
+                        <!-- 明细列表 -->
+                        <div id="popDetailTableWrap">
+                            <table class="data-table" id="popTable">
+                                <thead>
+                                    <tr>
+                                        <th>上报日期</th>
+                                        <th>上报人</th>
+                                        <th>片区名称</th>
+                                        <th class="col-num">常住人口</th>
+                                        <th class="col-num">流动人口</th>
+                                        <th class="col-num">本地户籍人口</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="popTbody"></tbody>
+                            </table>
+                            <div class="page-box" id="popPageBox">
+                                <span class="page-btn popPrev">上一页</span>
+                                <span class="page-info">第 <span class="popCurr">1</span> 页 / 共 <span class="popTotal">1</span> 页</span>
+                                <span class="page-btn popNext">下一页</span>
+                            </div>
+                        </div>
+                        <!-- 月度汇总表 -->
+                        <div id="popMonthlyTableWrap" style="display:none;">
+                            <table class="data-table" id="popMonthlyTable">
+                                <thead>
+                                    <tr>
+                                        <th>汇总月份</th>
+                                        <th class="col-num">常住人口合计</th>
+                                        <th class="col-num">流动人口合计</th>
+                                        <th class="col-num">本地户籍人口合计</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="popMonthlyTbody"></tbody>
+                            </table>
+                        </div>
+                        <div class="empty-tip" id="popEmptyTip" style="display:none;">暂无匹配数据</div>
+                    </div>
+                </div>
+            </div>
+            <!-- 片区人口上报详情弹窗 -->
+            <div class="modal-mask" id="popDetailMask">
+                <div class="detail-modal">
+                    <div class="detail-header">
+                        <h4>片区人口上报详情</h4>
+                        <div class="close-btn popDetailClose">×</div>
+                    </div>
+                    <div class="detail-content" id="popDetailWrap">
+                    </div>
+                </div>
+            </div>
+            <!-- 事件详情二级弹窗 -->
+            <div class="modal-mask" id="eventDetailMask">
+                <div class="detail-modal">
+                    <div class="detail-header">
+                        <h4>事件详情</h4>
+                        <div class="close-btn eventDetailClose">×</div>
+                    </div>
+                    <div class="detail-content" id="eventDetailWrap">
+                    </div>
+                </div>
+            </div>
+            <!-- 图片/视频预览遮罩 -->
+            <div class="media-preview-mask" id="mediaPreviewMask">
+                <span class="media-preview-close" id="mediaPreviewClose">×</span>
+                <div class="media-preview-container"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // 原有巡检数据逻辑保留
+        const allInspectData = [
+            {date:"2026-06-28",user:"王强（安全科）",result:"轻微异常",resultClass:"tag-orange",desc:"摄像头外壳轻微褪色",status:"已闭环",statusClass:"tag-green"},
+            {date:"2026-06-20",user:"张燕（社区）",result:"存在隐患",resultClass:"tag-red",desc:"线路接口轻微渗水",status:"已闭环",statusClass:"tag-green"},
+            {date:"2026-06-10",user:"王强（安全科）",result:"正常",resultClass:"tag-green",desc:"无",status:"无需整改",statusClass:"tag-green"},
+            {date:"2026-06-02",user:"李娟（社区）",result:"正常",resultClass:"tag-green",desc:"无",status:"无需整改",statusClass:"tag-green"},
+            {date:"2026-05-25",user:"张燕（社区）",result:"轻微异常",resultClass:"tag-orange",desc:"镜头积灰遮挡",status:"已闭环",statusClass:"tag-green"},
+            {date:"2026-05-18",user:"王强（安全科）",result:"正常",resultClass:"tag-green",desc:"无",status:"无需整改",statusClass:"tag-green"},
+            {date:"2026-05-09",user:"李娟（社区）",result:"存在隐患",resultClass:"tag-red",desc:"红外补光失效",status:"已闭环",statusClass:"tag-green"},
+            {date:"2026-04-30",user:"张燕（社区）",result:"正常",resultClass:"tag-green",desc:"无",status:"无需整改",statusClass:"tag-green"}
+        ];
+        const pageSize = 4;
+        let currentPage = 1;
+        const totalPage = Math.ceil(allInspectData.length / pageSize);
+        function renderTable(){
+            const start = (currentPage - 1) * pageSize;
+            const end = start + pageSize;
+            const pageData = allInspectData.slice(start, end);
+            const tbody = document.getElementById("tableBody");
+            tbody.innerHTML = "";
+            pageData.forEach(item=>{
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${item.date}</td>
+                    <td>${item.user}</td>
+                    <td>${item.result}</td>
+                    <td>${item.desc}</td>
+                    <td>${item.status}</td>
+                `;
+                tbody.appendChild(tr);
+            })
+            document.getElementById("currentPage").innerText = currentPage;
+            document.getElementById("totalPage").innerText = totalPage;
+            const prevBtn = document.getElementById("prevBtn");
+            const nextBtn = document.getElementById("nextBtn");
+            if(currentPage <= 1) prevBtn.classList.add("disable");
+            else prevBtn.classList.remove("disable");
+            if(currentPage >= totalPage) nextBtn.classList.add("disable");
+            else nextBtn.classList.remove("disable");
+        }
+        document.getElementById("prevBtn").addEventListener("click",()=>{
+            if(currentPage > 1){
+                currentPage--;
+                renderTable();
+            }
+        })
+        document.getElementById("nextBtn").addEventListener("click",()=>{
+            if(currentPage < totalPage){
+                currentPage++;
+                renderTable();
+            }
+        })
+        renderTable();
+
+        // 全局DOM缓存
+        const devicePopup = document.getElementById("devicePopup");
+        const popupClose = document.getElementById("popupClose");
+        const eduPopup = document.getElementById("eduPopup");
+        const eduPopupClose = document.getElementById("eduPopupClose");
+        const mapMarker = document.getElementById("mapMarker");
+        const menuItems = document.querySelectorAll(".sidebar-menu-list .menu-item, .sidebar-btn-top");
+        const eventDetailMask = document.getElementById("eventDetailMask");
+
+        // ========== 事件上报数据 ==========
+        const eventList = [
+            {id:1,time:"2026-06-12",person:"张莉",personType:"街道办人员",name:"合同到期续租",category:"合同纠纷",type:"普通事件",relatedPeople:"游客、经营户、户籍居民",attachments:[
+                {type:"image",name:"现场照片1.jpg",url:"https://picsum.photos/id/1015/600/400"},
+                {type:"image",name:"现场照片2.jpg",url:"https://picsum.photos/id/1016/600/400"},
+            ]},
+            {id:2,time:"2026-06-18",person:"王芳",personType:"街道办人员",name:"公房出租押金退还争议",category:"租赁纠纷",type:"普通事件",relatedPeople:"游客、经营户、户籍居民",attachments:[
+                {type:"document",name:"押金退还协议.pdf",url:"#",size:"128KB"},
+            ]},
+            {id:3,time:"2026-06-22",person:"刘梅",personType:"街道办人员",name:"经营售卖纪念品价格纠纷",category:"消费纠纷",type:"普通事件",relatedPeople:"游客、户籍居民",attachments:[
+                {type:"image",name:"商品标价签.jpg",url:"https://picsum.photos/id/1041/600/400"},
+                {type:"video",name:"现场调解.mp4",url:"https://www.w3schools.com/html/mov_bbb.mp4"},
+            ]},
+            {id:4,time:"2026-06-25",person:"陈峰",personType:"综合行政执法人员",name:"商铺占道经营冲突",category:"无",type:"报警事件",relatedPeople:"经营户、户籍居民",attachments:[
+                {type:"image",name:"占道现场.jpg",url:"https://picsum.photos/id/1060/600/400"},
+                {type:"document",name:"执法记录报告.docx",url:"#",size:"256KB"},
+                {type:"video",name:"执法录像.mp4",url:"https://www.w3schools.com/html/mov_bbb.mp4"},
+            ]},
+            {id:5,time:"2026-07-02",person:"周明",personType:"综合行政执法人员",name:"商户拒不整改违规经营涉诉",category:"无",type:"诉讼事件",relatedPeople:"经营户、户籍居民",attachments:[
+                {type:"document",name:"起诉状.pdf",url:"#",size:"512KB"},
+                {type:"document",name:"证据清单.docx",url:"#",size:"196KB"},
+            ]},
+        ];
+
+        // ========== 多选下拉组件（事件上报使用） ==========
+        function initMultiSelects(){
+            document.querySelectorAll(".multi-select").forEach(function(ms){
+                const trigger = ms.querySelector(".multi-select-trigger");
+                const checkboxes = ms.querySelectorAll('input[type="checkbox"]');
+                const placeholder = ms.querySelector(".ms-placeholder");
+                // 点击触发器展开/收起
+                trigger.addEventListener("click",function(e){
+                    e.stopPropagation();
+                    document.querySelectorAll(".multi-select.open").forEach(function(o){
+                        if(o !== ms) o.classList.remove("open");
+                    });
+                    ms.classList.toggle("open");
+                });
+                // 复选框变化更新显示文本
+                checkboxes.forEach(function(cb){
+                    cb.addEventListener("change",function(){
+                        updateMultiSelectText(ms);
+                    });
+                });
+            });
+            // 点击文档其他区域关闭
+            document.addEventListener("click",function(){
+                document.querySelectorAll(".multi-select.open").forEach(function(o){
+                    o.classList.remove("open");
+                });
+            });
+        }
+        function updateMultiSelectText(ms){
+            const checked = ms.querySelectorAll('input[type="checkbox"]:checked');
+            const placeholder = ms.querySelector(".ms-placeholder");
+            if(checked.length === 0){
+                placeholder.className = "ms-placeholder";
+                placeholder.textContent = ms.querySelector('.multi-select-dropdown label:first-child') ? ms.querySelector('.multi-select-dropdown label:first-child').textContent.trim() : "全部";
+                // 恢复原始占位
+                const allLabels = ms.querySelectorAll('.multi-select-dropdown label');
+                let origText = "";
+                allLabels.forEach(function(l){
+                    origText += l.textContent.trim() + "、";
+                });
+                placeholder.textContent = origText.replace(/[、，,]+$/,'').replace(/^/, '').replace(/.*/, '');
+                // 用 data-placeholder
+                if(!ms.dataset.placeholder){
+                    ms.dataset.placeholder = placeholder.textContent;
+                }
+                placeholder.textContent = "全部";
+                placeholder.style.color = "#aaa";
+            } else {
+                const texts = [];
+                checked.forEach(function(cb){ texts.push(cb.value); });
+                placeholder.className = "ms-selected";
+                placeholder.textContent = texts.join("、");
+                placeholder.style.color = "#333";
+            }
+        }
+
+        // ========== 渲染事件列表 ==========
+        const EVENT_PAGE_SIZE = 5;
+        let eventCurrentPage = 1;
+
+        function getFilteredEvents(){
+            const startDate = document.getElementById("eventStartDate").value;
+            const endDate = document.getElementById("eventEndDate").value;
+            const personType = document.getElementById("eventPersonType").value;
+            const category = document.getElementById("eventCategory").value;
+            const type = document.getElementById("eventType").value;
+
+            return eventList.filter(function(item){
+                if(startDate && item.time < startDate) return false;
+                if(endDate && item.time > endDate) return false;
+                if(personType && item.personType !== personType) return false;
+                if(category && item.category !== category) return false;
+                if(type && item.type !== type) return false;
+                return true;
+            });
+        }
+
+        function renderEventTable(){
+            const filtered = getFilteredEvents();
+            const totalPages = Math.ceil(filtered.length / EVENT_PAGE_SIZE) || 1;
+            if(eventCurrentPage > totalPages) eventCurrentPage = totalPages;
+            const start = (eventCurrentPage - 1) * EVENT_PAGE_SIZE;
+            const end = start + EVENT_PAGE_SIZE;
+            const pageData = filtered.slice(start, end);
+            const tbody = document.getElementById("eventTbody");
+            tbody.innerHTML = "";
+            pageData.forEach(function(item){
+                const tr = document.createElement("tr");
+                tr.innerHTML = '<td>'+item.time+'</td><td>'+item.person+'</td><td>'+item.personType+'</td><td>'+item.name+'</td><td>'+item.category+'</td><td>'+item.type+'</td><td><span class="btn-view" data-id="'+item.id+'">查看</span></td>';
+                tbody.appendChild(tr);
+            });
+            document.querySelector("#eventPageBox .eventCurr").textContent = eventCurrentPage;
+            document.querySelector("#eventPageBox .eventTotal").textContent = totalPages;
+            const prevBtn = document.querySelector("#eventPageBox .eventPrev");
+            const nextBtn = document.querySelector("#eventPageBox .eventNext");
+            prevBtn.classList.toggle("disable", eventCurrentPage <= 1);
+            nextBtn.classList.toggle("disable", eventCurrentPage >= totalPages);
+            // 绑定查看按钮
+            tbody.querySelectorAll(".btn-view").forEach(function(btn){
+                btn.onclick = function(e){
+                    e.stopPropagation();
+                    var id = Number(this.dataset.id);
+                    var curr = eventList.find(function(ev){ return ev.id === id; });
+                    if(!curr) return;
+                    renderEventDetail(curr);
+                    eventDetailMask.style.display = "block";
+                };
+            });
+        }
+
+        // ========== 人口上报数据 ==========
+        const popList = [
+            {id:1,date:"2026-06-12",area:"北门社区",permanent:3256,floating:892,localRegistered:2180,nonLocalRegistered:1076,reporter:"张莉",localCount:2180,nonLocalCount:1076,cityFloating:450,provinceInflow:320,outsideInflow:122},
+            {id:2,date:"2026-06-18",area:"光义社区",permanent:2891,floating:654,localRegistered:2010,nonLocalRegistered:881,reporter:"王芳",localCount:2010,nonLocalCount:881,cityFloating:280,provinceInflow:260,outsideInflow:114},
+            {id:3,date:"2026-06-22",area:"五一社区",permanent:4012,floating:1102,localRegistered:2890,nonLocalRegistered:1122,reporter:"刘梅",localCount:2890,nonLocalCount:1122,cityFloating:520,provinceInflow:380,outsideInflow:202},
+            {id:4,date:"2026-06-25",area:"七一社区",permanent:3567,floating:756,localRegistered:2450,nonLocalRegistered:1117,reporter:"陈峰",localCount:2450,nonLocalCount:1117,cityFloating:310,provinceInflow:290,outsideInflow:156},
+            {id:5,date:"2026-07-02",area:"新华社区",permanent:5120,floating:1340,localRegistered:3680,nonLocalRegistered:1440,reporter:"周明",localCount:3680,nonLocalCount:1440,cityFloating:680,provinceInflow:420,outsideInflow:240},
+            {id:6,date:"2026-06-08",area:"北门社区",permanent:3256,floating:892,localRegistered:2180,nonLocalRegistered:1076,reporter:"陈峰",localCount:2180,nonLocalCount:1076,cityFloating:450,provinceInflow:320,outsideInflow:122},
+            {id:7,date:"2026-06-15",area:"光义社区",permanent:2891,floating:654,localRegistered:2010,nonLocalRegistered:881,reporter:"张莉",localCount:2010,nonLocalCount:881,cityFloating:280,provinceInflow:260,outsideInflow:114},
+        ];
+
+        // ========== 人口上报列表渲染 ==========
+        const POP_PAGE_SIZE = 5;
+        let popCurrentPage = 1;
+
+        function getFilteredPopList(){
+            var startDate = document.getElementById("popStartDate").value;
+            var endDate = document.getElementById("popEndDate").value;
+            var area = document.getElementById("popArea").value;
+            var type = document.getElementById("popType").value;
+            return popList.filter(function(item){
+                if(startDate && item.date < startDate) return false;
+                if(endDate && item.date > endDate) return false;
+                if(area && item.area !== area) return false;
+                return true;
+            });
+        }
+
+        function getMonthlySummary(filtered){
+            var map = {};
+            filtered.forEach(function(item){
+                var month = item.date.substring(0, 7);
+                if(!map[month]){
+                    map[month] = {month:month, permanent:0, floating:0, localRegistered:0, items:[]};
+                }
+                map[month].permanent += item.permanent;
+                map[month].floating += item.floating;
+                map[month].localRegistered += item.localRegistered;
+                map[month].items.push(item);
+            });
+            var result = [];
+            for(var m in map) result.push(map[m]);
+            result.sort(function(a,b){ return a.month.localeCompare(b.month); });
+            return result;
+        }
+
+        function renderPopTable(){
+            var isMonthly = document.getElementById("popMonthlyToggle").checked;
+            var filtered = getFilteredPopList();
+            var emptyTip = document.getElementById("popEmptyTip");
+            var detailWrap = document.getElementById("popDetailTableWrap");
+            var monthlyWrap = document.getElementById("popMonthlyTableWrap");
+
+            if(filtered.length === 0){
+                emptyTip.style.display = "block";
+                detailWrap.style.display = "none";
+                monthlyWrap.style.display = "none";
+                return;
+            }
+            emptyTip.style.display = "none";
+
+            if(isMonthly){
+                detailWrap.style.display = "none";
+                monthlyWrap.style.display = "block";
+                renderMonthlyTable(filtered);
+            } else {
+                detailWrap.style.display = "block";
+                monthlyWrap.style.display = "none";
+                renderDetailTable(filtered);
+            }
+        }
+
+        function renderDetailTable(filtered){
+            var totalPages = Math.ceil(filtered.length / POP_PAGE_SIZE) || 1;
+            if(popCurrentPage > totalPages) popCurrentPage = totalPages;
+            var start = (popCurrentPage - 1) * POP_PAGE_SIZE;
+            var pageData = filtered.slice(start, start + POP_PAGE_SIZE);
+            var tbody = document.getElementById("popTbody");
+            tbody.innerHTML = "";
+            pageData.forEach(function(item){
+                var tr = document.createElement("tr");
+                tr.innerHTML = '<td>'+item.date+'</td><td>'+item.reporter+'</td><td>'+item.area+'</td><td class="col-num">'+item.permanent+'</td><td class="col-num">'+item.floating+'</td><td class="col-num">'+item.localRegistered+'</td><td><span class="btn-view" data-id="'+item.id+'">查看</span></td>';
+                tbody.appendChild(tr);
+            });
+            document.querySelector("#popPageBox .popCurr").textContent = popCurrentPage;
+            document.querySelector("#popPageBox .popTotal").textContent = totalPages;
+            var prevBtn = document.querySelector("#popPageBox .popPrev");
+            var nextBtn = document.querySelector("#popPageBox .popNext");
+            prevBtn.classList.toggle("disable", popCurrentPage <= 1);
+            nextBtn.classList.toggle("disable", popCurrentPage >= totalPages);
+            tbody.querySelectorAll(".btn-view").forEach(function(btn){
+                btn.onclick = function(e){
+                    e.stopPropagation();
+                    var id = Number(this.dataset.id);
+                    var curr = popList.find(function(p){ return p.id === id; });
+                    if(!curr) return;
+                    renderPopDetail(curr);
+                    document.getElementById("popDetailMask").style.display = "block";
+                };
+            });
+        }
+
+        function renderMonthlyTable(filtered){
+            var summary = getMonthlySummary(filtered);
+            var tbody = document.getElementById("popMonthlyTbody");
+            tbody.innerHTML = "";
+            summary.forEach(function(item, idx){
+                var tr = document.createElement("tr");
+                tr.innerHTML = '<td>'+item.month+'</td><td class="col-num">'+item.permanent+'</td><td class="col-num">'+item.floating+'</td><td class="col-num">'+item.localRegistered+'</td><td><span class="btn-view" data-idx="'+idx+'">查看明细</span></td>';
+                tbody.appendChild(tr);
+            });
+            tbody.querySelectorAll(".btn-view").forEach(function(btn){
+                btn.onclick = function(e){
+                    e.stopPropagation();
+                    var idx = Number(this.dataset.idx);
+                    var monthData = summary[idx];
+                    // 展示该月第一条数据作为详情参考
+                    var first = monthData.items[0];
+                    renderPopDetail(first);
+                    document.getElementById("popDetailMask").style.display = "block";
+                };
+            });
+        }
+
+        // ========== 渲染人口上报详情 ==========
+        function renderPopDetail(curr){
+            const wrap = document.getElementById("popDetailWrap");
+            wrap.innerHTML = ''
+                + '<div class="detail-module-title">汇总数据</div>'
+                + '<table class="data-table"><thead><tr><th>上报日期</th><th>上报人</th><th>片区名称</th><th class="col-num">常住人口</th><th class="col-num">流动人口</th><th class="col-num">本地户籍人口</th></tr></thead>'
+                + '<tbody><tr><td>'+curr.date+'</td><td>'+curr.reporter+'</td><td>'+curr.area+'</td><td class="col-num">'+curr.permanent+'</td><td class="col-num">'+curr.floating+'</td><td class="col-num">'+curr.localRegistered+'</td></tr></tbody></table>'
+                + '<div class="detail-module-title">人口来源信息</div>'
+                + '<table class="data-table data-table-equal"><thead><tr><th>区域来源类型</th><th>人数</th></tr></thead><tbody><tr><td>市内流动</td><td>'+curr.cityFloating+'</td></tr><tr><td>省内市外流入</td><td>'+curr.provinceInflow+'</td></tr><tr><td>省外流入</td><td>'+curr.outsideInflow+'</td></tr></tbody></table>';
+        }
+
+        // ========== 渲染事件详情 ==========
+        function renderEventDetail(curr){
+            const wrap = document.getElementById("eventDetailWrap");
+            // 附件按类型分组
+            var imageFiles = curr.attachments.filter(function(f){ return f.type === "image"; });
+            var videoFiles = curr.attachments.filter(function(f){ return f.type === "video"; });
+            var docFiles   = curr.attachments.filter(function(f){ return f.type === "document"; });
+
+            var svgZoom  = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zm2.5-4h-2v2H9v-2H7V9h2V7h1v2h2v1z"/></svg>';
+            var svgPlay  = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+            var svgDl    = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>';
+            var svgFile  = '<svg viewBox="0 0 1024 1024" fill="currentColor"><path d="M832 64H192c-17.7 0-32 14.3-32 32v832c0 17.7 14.3 32 32 32h640c17.7 0 32-14.3 32-32V96c0-17.7-14.3-32-32-32zm-600 72h560v208H232V136zm560 480H232V408h560v208zm0 272H232V680h560v208z"/></svg>';
+            var svgAudio = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>';
+
+            function isAudioFile(name){
+                var ext = name.split(".").pop().toLowerCase();
+                return ["mp3","wav","m4a","aac"].indexOf(ext) !== -1;
+            }
+            function imageCardHtml(f){
+                return '<div class="attach-card" data-act="zoom" data-type="image" data-url="'+f.url+'" data-name="'+f.name+'">'
+                    + '<img class="card-thumb" src="'+f.url+'" alt="'+f.name+'">'
+                    + '<div class="card-actions">'
+                    +   '<div class="act-btn" data-act="zoom" title="查看">'+svgZoom+'</div>'
+                    +   '<div class="act-btn" data-act="dl" title="下载">'+svgDl+'</div>'
+                    + '</div></div>';
+            }
+            function videoCardHtml(f){
+                var audio = isAudioFile(f.name);
+                var mediaType = audio ? "audio" : "video";
+                var iconHtml = audio
+                    ? '<div class="card-icon" style="background:#1a1a2e;color:rgba(255,255,255,0.5);font-size:14px;">'+svgAudio+'</div>'
+                    : '<div class="card-icon" style="background:#1a1a2e;color:rgba(255,255,255,0.4);font-size:14px;">视频</div>';
+                var playBadge = audio ? '' : '<div class="play-badge">'+svgPlay+'</div>';
+                return '<div class="attach-card" data-type="'+mediaType+'" data-url="'+f.url+'" data-name="'+f.name+'">'
+                    + iconHtml + playBadge
+                    + '<div class="card-actions">'
+                    +   '<div class="act-btn" data-act="play" title="播放">'+svgPlay+'</div>'
+                    +   '<div class="act-btn" data-act="dl" title="下载">'+svgDl+'</div>'
+                    + '</div></div>';
+            }
+            function fileRowHtml(f){
+                var sizeStr = f.size ? ' ('+f.size+')' : '';
+                return '<div class="file-row" data-type="document" data-url="'+f.url+'" data-name="'+f.name+'">'
+                    + svgFile
+                    + '<span class="file-row-name" title="'+f.name+'">'+f.name+sizeStr+'</span>'
+                    + '<span class="dl-icon" title="下载">'+svgDl+'</span>'
+                    + '</div>';
+            }
+
+            // 附件 HTML
+            var attachHtml = "";
+            if(imageFiles.length){
+                attachHtml += '<div class="attach-section-title">图片附件</div><div class="file-group">'+imageFiles.map(imageCardHtml).join("")+'</div>';
+            } else {
+                attachHtml += '<div class="attach-section-title">图片附件</div><div class="empty-tip">暂无图片附件</div>';
+            }
+            if(videoFiles.length){
+                attachHtml += '<div class="attach-section-title">视频附件</div><div class="file-group">'+videoFiles.map(videoCardHtml).join("")+'</div>';
+            } else {
+                attachHtml += '<div class="attach-section-title">视频附件</div><div class="empty-tip">暂无视频附件</div>';
+            }
+            if(docFiles.length){
+                attachHtml += '<div class="attach-section-title">文件附件</div><div class="attach-file-list">'+docFiles.map(fileRowHtml).join("")+'</div>';
+            } else {
+                attachHtml += '<div class="attach-section-title">文件附件</div><div class="empty-tip">暂无文件附件</div>';
+            }
+
+            wrap.innerHTML = ''
+                + '<div class="detail-module-title">事件基础信息</div>'
+                + '<div class="field-row-wrap"><div class="field-item"><div class="field-label">上报时间</div><div class="field-value">'+curr.time+'</div></div><div class="field-item"><div class="field-label">上报人员</div><div class="field-value">'+curr.person+'</div></div></div>'
+                + '<div class="field-row-wrap"><div class="field-item"><div class="field-label">上报人员类型</div><div class="field-value">'+curr.personType+'</div></div><div class="field-item"><div class="field-label">事件名称</div><div class="field-value">'+curr.name+'</div></div></div>'
+                + '<div class="field-row-wrap"><div class="field-item"><div class="field-label">事件分类</div><div class="field-value">'+curr.category+'</div></div><div class="field-item"><div class="field-label">事件类别</div><div class="field-value">'+curr.type+'</div></div></div>'
+                + '<div class="field-row-wrap"><div class="field-item"><div class="field-label">相关人员</div><div class="field-value">'+curr.relatedPeople+'</div></div></div>'
+                + '<div class="detail-module-title">附件信息</div>'
+                + attachHtml;
+
+            // ---- 绑定附件事件 ----
+            // 图片卡片
+            wrap.querySelectorAll(".attach-card[data-type='image']").forEach(function(card){
+                var url = card.dataset.url;
+                var name = card.dataset.name;
+                card.addEventListener("click", function(e){
+                    if(e.target.closest('.act-btn')) return;
+                    openMediaPreview("image", url, name);
+                });
+                var zoomBtn = card.querySelector('.act-btn[data-act="zoom"]');
+                if(zoomBtn) zoomBtn.addEventListener("click", function(e){
+                    e.stopPropagation();
+                    openMediaPreview("image", url, name);
+                });
+                var dlBtn = card.querySelector('.act-btn[data-act="dl"]');
+                if(dlBtn) dlBtn.addEventListener("click", function(e){
+                    e.stopPropagation();
+                    simDownload(url, name);
+                });
+            });
+            // 音视频卡片
+            wrap.querySelectorAll(".attach-card[data-type='video'], .attach-card[data-type='audio']").forEach(function(card){
+                var url = card.dataset.url;
+                var name = card.dataset.name;
+                var mediaType = card.dataset.type;
+                card.addEventListener("click", function(e){
+                    if(e.target.closest('.act-btn')) return;
+                    openMediaPreview(mediaType, url, name);
+                });
+                var playBtn = card.querySelector('.act-btn[data-act="play"]');
+                if(playBtn) playBtn.addEventListener("click", function(e){
+                    e.stopPropagation();
+                    openMediaPreview(mediaType, url, name);
+                });
+                var dlBtn = card.querySelector('.act-btn[data-act="dl"]');
+                if(dlBtn) dlBtn.addEventListener("click", function(e){
+                    e.stopPropagation();
+                    simDownload(url, name);
+                });
+            });
+            // 文件行
+            wrap.querySelectorAll(".file-row").forEach(function(row){
+                var url = row.dataset.url;
+                var name = row.dataset.name;
+                row.addEventListener("click", function(){
+                    simDownload(url, name);
+                });
+            });
+        }
+
+        // ========== 页面初始化 ==========
+        window.onload = function(){
+            renderEventTable();
+            renderPopTable();
+        };
+
+        // ========== 左侧菜单切换逻辑 ==========
+        menuItems.forEach(function(item){
+            item.addEventListener("click",function(){
+                menuItems.forEach(function(m){ m.classList.remove("active"); });
+                this.classList.add("active");
+                var type = this.getAttribute("data-type");
+                devicePopup.style.display = "none";
+                eduPopup.style.display = "none";
+                eventDetailMask.style.display = "none";
+                if(type === "edu"){
+                    eduPopup.style.display = "block";
+                    renderEventTable();
+                    renderPopTable();
+                }
+            });
+        });
+
+        // ========== 地图标记点击弹窗 ==========
+        mapMarker.addEventListener("click", function(){
+            devicePopup.style.display = "none";
+            eventDetailMask.style.display = "none";
+            document.getElementById("popDetailMask").style.display = "none";
+            eduPopup.style.display = "block";
+            renderEventTable();
+            renderPopTable();
+        });
+        eduPopupClose.addEventListener("click",function(){
+            eduPopup.style.display = "none";
+            eventDetailMask.style.display = "none";
+            document.getElementById("popDetailMask").style.display = "none";
+        });
+
+        // ========== 设备弹窗 Tab 切换（原有） ==========
+        const tabItems = document.querySelectorAll('.tab-item[data-tab^="tab"]');
+        tabItems.forEach(function(item){
+            item.addEventListener('click', function(){
+                tabItems.forEach(function(ele){ ele.classList.remove('active'); });
+                document.querySelectorAll('.tab-content[id^="tab"]').forEach(function(c){ c.classList.remove("show"); });
+                this.classList.add('active');
+                document.getElementById(this.getAttribute('data-tab')).classList.add('show');
+            });
+        });
+
+        // ========== 宣教中心弹窗 Tab 切换 ==========
+        const eduTabItems = document.querySelectorAll('.tab-item[data-tab="eventTab"], .tab-item[data-tab="popTab"]');
+        eduTabItems.forEach(function(item){
+            item.addEventListener('click', function(){
+                eduTabItems.forEach(function(ele){ ele.classList.remove('active'); });
+                document.querySelectorAll('.tab-content[id="eventTab"], .tab-content[id="popTab"]').forEach(function(c){ c.classList.remove("show"); });
+                this.classList.add('active');
+                var tabId = this.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('show');
+                if(tabId === 'popTab') renderPopTable();
+                if(tabId === 'eventTab') renderEventTable();
+                document.getElementById("popDetailMask").style.display = "none";
+                document.getElementById("eventDetailMask").style.display = "none";
+            });
+        });
+
+        // ========== 人口上报分页 ==========
+        document.querySelector("#popPageBox .popPrev").addEventListener("click",function(){
+            if(popCurrentPage > 1){
+                popCurrentPage--;
+                renderPopTable();
+            }
+        });
+        document.querySelector("#popPageBox .popNext").addEventListener("click",function(){
+            var total = parseInt(document.querySelector("#popPageBox .popTotal").textContent);
+            if(popCurrentPage < total){
+                popCurrentPage++;
+                renderPopTable();
+            }
+        });
+
+        // ========== 人口上报 查询/重置/复选框 ==========
+        document.getElementById("popQueryBtn").addEventListener("click",function(){
+            popCurrentPage = 1;
+            renderPopTable();
+        });
+        document.getElementById("popResetBtn").addEventListener("click",function(){
+            document.getElementById("popStartDate").value = "";
+            document.getElementById("popEndDate").value = "";
+            document.getElementById("popArea").value = "";
+            document.getElementById("popType").value = "";
+            popCurrentPage = 1;
+            renderPopTable();
+        });
+        document.getElementById("popMonthlyToggle").addEventListener("change",function(){
+            popCurrentPage = 1;
+            renderPopTable();
+        });
+
+        // ========== 人口上报详情弹窗关闭 ==========
+        document.querySelector(".popDetailClose").addEventListener("click",function(){
+            document.getElementById("popDetailMask").style.display = "none";
+        });
+        document.getElementById("popDetailMask").addEventListener("click",function(e){
+            if(e.target === document.getElementById("popDetailMask")){
+                document.getElementById("popDetailMask").style.display = "none";
+            }
+        });
+
+        // ========== 事件分页 ==========
+        document.querySelector("#eventPageBox .eventPrev").addEventListener("click",function(){
+            if(eventCurrentPage > 1){
+                eventCurrentPage--;
+                renderEventTable();
+            }
+        });
+        document.querySelector("#eventPageBox .eventNext").addEventListener("click",function(){
+            var total = parseInt(document.querySelector("#eventPageBox .eventTotal").textContent);
+            if(eventCurrentPage < total){
+                eventCurrentPage++;
+                renderEventTable();
+            }
+        });
+
+        // ========== 查询 / 重置 ==========
+        document.getElementById("eventQueryBtn").addEventListener("click",function(){
+            eventCurrentPage = 1;
+            renderEventTable();
+        });
+        document.getElementById("eventResetBtn").addEventListener("click",function(){
+            document.getElementById("eventStartDate").value = "";
+            document.getElementById("eventEndDate").value = "";
+            document.getElementById("eventPersonType").value = "";
+            document.getElementById("eventCategory").value = "";
+            document.getElementById("eventType").value = "";
+            eventCurrentPage = 1;
+            renderEventTable();
+        });
+
+        // ========== 事件详情弹窗关闭 ==========
+        document.querySelector(".eventDetailClose").addEventListener("click",function(){
+            eventDetailMask.style.display = "none";
+        });
+        eventDetailMask.addEventListener("click",function(e){
+            if(e.target === eventDetailMask) eventDetailMask.style.display = "none";
+        });
+
+        // ========== 附件辅助函数 ==========
+        function openMediaPreview(type, url, name){
+            var mask = document.getElementById("mediaPreviewMask");
+            var container = mask.querySelector(".media-preview-container");
+            if(type === "image"){
+                container.innerHTML = '<img src="'+url+'" alt="'+name+'">';
+            } else if(type === "audio"){
+                container.innerHTML = '<div style="color:#fff;text-align:center;">'
+                    + '<div style="font-size:16px;margin-bottom:16px;">'+name+'</div>'
+                    + '<audio src="'+url+'" controls autoplay style="width:400px;max-width:90vw;"></audio>'
+                    + '</div>';
+            } else {
+                container.innerHTML = '<video src="'+url+'" controls autoplay></video>';
+            }
+            mask.style.display = "flex";
+        }
+        function simDownload(url, name){
+            if(!url || url === "#"){
+                var content = "模拟文件：" + name + "\n";
+                var blob = new Blob([content], { type: "application/octet-stream" });
+                url = URL.createObjectURL(blob);
+            }
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = name;
+            a.target = "_blank";
+            a.style.display = "none";
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(function(){ a.remove(); }, 100);
+        }
+
+        // ========== 媒体预览遮罩 ==========
+        var mediaMask = document.getElementById("mediaPreviewMask");
+        if(mediaMask){
+            document.getElementById("mediaPreviewClose").addEventListener("click", function(){
+                mediaMask.style.display = "none";
+                mediaMask.querySelector(".media-preview-container").innerHTML = "";
+            });
+            mediaMask.addEventListener("click", function(e){
+                if(e.target === mediaMask){
+                    mediaMask.style.display = "none";
+                    mediaMask.querySelector(".media-preview-container").innerHTML = "";
+                }
+            });
+        }
+    </script>
+</body>
+</html>
